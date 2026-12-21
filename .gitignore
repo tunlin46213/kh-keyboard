@@ -1,0 +1,7 @@
+*.xcodeproj
+xcuserdata/
+DerivedData/
+build.log
+.DS_Store
+App/Info.plist
+KeyboardExtension/Info.plist
