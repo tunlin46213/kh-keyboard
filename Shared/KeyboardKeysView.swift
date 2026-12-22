@@ -18,6 +18,22 @@ final class KeyboardKeysView: UIView {
     private let stack = UIStackView()
     private var deleteTimer: Timer?
 
+    private var theme: Theme = Theme.current {
+        didSet {
+            guard theme != oldValue else { return }
+            backgroundColor = theme.keyboardBackground
+            rebuild()
+        }
+    }
+
+    /// Called by a host that wants to change the theme live (the app's
+    /// preview, on every theme-picker tap). The extension itself just reads
+    /// `Theme.current` once at init — see the `theme` property above —
+    /// since there's no live channel back from the app while it's running.
+    func setTheme(_ newTheme: Theme) {
+        theme = newTheme
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         setUp()
@@ -29,6 +45,7 @@ final class KeyboardKeysView: UIView {
     }
 
     private func setUp() {
+        backgroundColor = theme.keyboardBackground
         stack.axis = .vertical
         stack.distribution = .fillEqually
         stack.spacing = 8
@@ -61,7 +78,7 @@ final class KeyboardKeysView: UIView {
         let b = baseButton(dark: dark)
         b.setTitle(title, for: .normal)
         b.titleLabel?.font = .systemFont(ofSize: 22)
-        b.setTitleColor(.label, for: .normal)
+        b.setTitleColor(theme.keyText, for: .normal)
         return b
     }
 
@@ -76,7 +93,7 @@ final class KeyboardKeysView: UIView {
         let b = baseButton(dark: dark)
         let config = UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
         b.setImage(UIImage(systemName: systemName, withConfiguration: config), for: .normal)
-        b.tintColor = .label
+        b.tintColor = theme.keyText
         b.accessibilityLabel = label
         b.accessibilityIdentifier = identifier
         return b
@@ -84,7 +101,7 @@ final class KeyboardKeysView: UIView {
 
     private func baseButton(dark: Bool) -> UIButton {
         let b = UIButton(type: .system)
-        b.backgroundColor = dark ? .systemGray3 : .systemBackground
+        b.backgroundColor = dark ? theme.specialKeyBackground : theme.keyBackground
         b.layer.cornerRadius = 5
         b.layer.shadowColor = UIColor.black.cgColor
         b.layer.shadowOpacity = 0.25

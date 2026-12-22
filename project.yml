@@ -21,6 +21,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.mykeyboard
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.mykeyboard
     dependencies:
       - target: KeyboardExtension
   KeyboardExtension:
@@ -41,6 +46,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.mykeyboard.keyboard
+    entitlements:
+      path: KeyboardExtension/KeyboardExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.mykeyboard
   MyKeyboardUITests:
     type: bundle.ui-testing
     platform: iOS

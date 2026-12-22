@@ -5,3 +5,5 @@ build.log
 .DS_Store
 App/Info.plist
 KeyboardExtension/Info.plist
+App/App.entitlements
+KeyboardExtension/KeyboardExtension.entitlements

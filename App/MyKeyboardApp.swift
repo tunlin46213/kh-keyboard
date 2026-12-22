@@ -13,6 +13,7 @@ struct MyKeyboardApp: App {
 /// no "enable this keyboard in Settings" step required to see it.
 struct KeyboardPreview: UIViewRepresentable {
     @Binding var typed: String
+    var themeID: String
 
     func makeUIView(context: Context) -> KeyboardKeysView {
         let v = KeyboardKeysView()
@@ -23,12 +24,40 @@ struct KeyboardPreview: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ uiView: KeyboardKeysView, context: Context) {}
+    // Called on every SwiftUI state change, not just a theme change (typing
+    // a letter re-renders this too) — KeyboardKeysView.setTheme(_:) already
+    // no-ops when the theme didn't actually change, so this stays cheap.
+    func updateUIView(_ uiView: KeyboardKeysView, context: Context) {
+        uiView.setTheme(Theme.byID(themeID))
+    }
+}
+
+struct ThemeSwatch: View {
+    let theme: Theme
+    let selected: Bool
+
+    var body: some View {
+        Circle()
+            .fill(Color(theme.keyBackground))
+            .frame(width: 32, height: 32)
+            .overlay(
+                Circle()
+                    .strokeBorder(selected ? Color.accentColor : Color(.separator), lineWidth: selected ? 3 : 1)
+            )
+            .overlay(
+                // a sliver of the special-key color so a near-white theme
+                // (Ocean/Blossom) still reads as distinct from plain white
+                Circle()
+                    .trim(from: 0.5, to: 1)
+                    .fill(Color(theme.specialKeyBackground))
+            )
+            .accessibilityLabel(theme.name)
+    }
 }
 
 struct ContentView: View {
     @State private var typed = ""
-    @State private var installedText = ""
+    @State private var themeID = Theme.current.id
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -42,6 +71,19 @@ struct ContentView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
 
+            Text("Theme").font(.subheadline)
+            HStack(spacing: 12) {
+                ForEach(Theme.all, id: \.id) { theme in
+                    Button {
+                        Theme.select(theme)
+                        themeID = theme.id
+                    } label: {
+                        ThemeSwatch(theme: theme, selected: themeID == theme.id)
+                    }
+                    .accessibilityIdentifier("theme-\(theme.id)")
+                }
+            }
+
             Text("Preview (tap below — this is the real keyboard view):")
                 .font(.subheadline)
 
@@ -51,7 +93,7 @@ struct ContentView: View {
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemBackground)))
 
-            KeyboardPreview(typed: $typed)
+            KeyboardPreview(typed: $typed, themeID: themeID)
                 .frame(height: 226)
 
             Spacer()

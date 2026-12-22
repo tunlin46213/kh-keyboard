@@ -10,6 +10,23 @@ A custom iOS keyboard extension. The `.xcodeproj` is generated from `project.yml
 - There's no emoji panel in this app, and none is needed: once this keyboard is added in
   Settings, the system's own Emoji keyboard can be enabled alongside it, and the globe key
   cycles between all enabled keyboards, Emoji included.
+
+## Themes
+
+`Shared/Theme.swift` defines 4 solid-color themes (System, Midnight, Ocean, Blossom) — no
+images, since keyboard extensions run under a strict memory cap. "System" uses semantic UIKit
+colors and already adapts to light/dark mode for free; the other three are a fixed look
+regardless of system appearance.
+
+The app and the extension are separate processes, so the picker in the app (`ContentView`)
+writes the choice to a shared `UserDefaults` suite via an **App Group**
+(`group.com.example.mykeyboard`, declared in `project.yml`'s `entitlements` for both targets) —
+change that group ID to match your own bundle ID prefix if you change `bundleIdPrefix`. The
+app's own preview re-themes immediately; the extension reads the shared value once when it's
+created, so a change applies the next time you switch to this keyboard, not while it's already
+open — the same as how real keyboard apps' theme settings behave.
+
+Add a theme: add a `Theme` value and list it in `Theme.all`.
 - Change the bundle IDs (`com.example...`) in `project.yml` before you sign for a real device.
 - CI builds for the iOS Simulator on every push (no Apple account needed).
 - Installing on a real iPhone needs an Apple Developer account and code signing.
