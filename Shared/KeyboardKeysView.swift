@@ -145,6 +145,14 @@ final class KeyboardKeysView: UIView {
         b.setTitle(title, for: .normal)
         b.titleLabel?.font = .systemFont(ofSize: 22)
         b.setTitleColor(theme.keyText, for: .normal)
+        // Shrink instead of ellipsis-truncate: 2-codepoint compound keys
+        // like "ាំ" or "ោះ" can be too wide for their column once rows got
+        // wider (12 columns) to fit the completed character set, and a
+        // key showing "…" instead of its actual glyph is a real bug, not a
+        // cosmetic one — the user can't tell what they're about to type.
+        b.titleLabel?.adjustsFontSizeToFitWidth = true
+        b.titleLabel?.minimumScaleFactor = 0.5
+        b.titleLabel?.lineBreakMode = .byClipping
         return b
     }
 
