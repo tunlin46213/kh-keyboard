@@ -11,7 +11,24 @@ A custom iOS keyboard extension. The `.xcodeproj` is generated from `project.yml
 ## Seeing it without a Mac
 
 Every push runs a UI test on a GitHub Actions macOS runner that launches the app (which embeds
-the same `KeyboardKeysView` the extension uses), taps a few keys, and screenshots it. Open the
-run under the **Actions** tab, scroll to **Artifacts**, and download `keyboard-preview-screenshot`
-to see a PNG of the current keyboard UI. It's a static screenshot, not interactive — to actually
-type with it you still need Xcode + Simulator (or a real device) on a Mac.
+the same `KeyboardKeysView` the extension uses), types the real word "ខ្មែរ" (Khmer) key by key,
+and screenshots the result. Open the run under the **Actions** tab, scroll to **Artifacts**, and
+download `keyboard-preview-screenshot` to see a PNG of the current keyboard UI. It's a static
+screenshot, not interactive — to actually type with it you still need Xcode + Simulator (or a
+real device) on a Mac.
+
+## How Khmer composition works
+
+No reordering logic lives in this app, and none needs to. In Unicode, a Khmer dependent vowel
+is always stored *after* its consonant — even the vowels that are drawn to its left (េ ែ ៃ ោ ៅ) —
+and a subscript consonant is stored as `U+17D2 COENG` followed by a plain consonant. The system
+text renderer (CoreText on iOS, HarfBuzz in a browser) reorders and reshapes these automatically
+via the font's Khmer OpenType rules, as long as the app inserts code points in that logical order.
+`KeyboardKeysView` just inserts exactly what's tapped, so correct typing order is all that's
+required — e.g. for ខ្មែរ: ខ, ្, ម, ែ, រ.
+
+One consequence: tapping an out-of-order sequence (a vowel with no preceding consonant, say) is
+expected to render as a dotted circle — that's the renderer correctly showing an incomplete
+cluster, not a keyboard bug. `MyKeyboardUITests/ScreenshotTests.swift` types a real word for
+exactly this reason, so its screenshot is a meaningful check of the font's shaping rather than an
+artifact of an arbitrary tap sequence.
