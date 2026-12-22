@@ -31,18 +31,23 @@ final class ScreenshotTests: XCTestCase {
             key.tap()
         }
 
-        // ខ ្ ម — base layer: consonant, coeng, consonant (subscript ម under ខ)
+        // "ខ" currently lives on the Shift layer and everything else needed
+        // ("្", "ម", "ែ", "រ") lives on Base — a consequence of frequency-
+        // based key placement (Shared/Layout.swift) that can shift if the
+        // layout is retuned later, so this finds each key by its own label
+        // rather than assuming which layer it's on. Shift is found by its
+        // stable identifier, not its visible glyph, since that icon toggles
+        // between two states.
+        tapKey("key-shift")
         tapKey("ខ")
+        tapKey("key-shift")
+
+        // ្ ម — coeng + consonant (subscript ម under ខ)
         tapKey("្")
         tapKey("ម")
 
-        // Shift is an icon key now (no text label), found by its stable
-        // identifier rather than its visible glyph — tapping it toggles the
-        // layer regardless of which of its two icons is currently showing.
-        tapKey("key-shift") // → shift layer, for ែ (pre-base vowel)
+        // ែ — pre-base vowel, then the final consonant រ
         tapKey("ែ")
-        tapKey("key-shift") // → back to base layer, for the final consonant
-
         tapKey("រ")
 
         let screenshot = app.screenshot()
