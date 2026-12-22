@@ -94,7 +94,7 @@ struct ContentView: View {
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemBackground)))
 
             KeyboardPreview(typed: $typed, themeID: themeID)
-                .frame(height: 226)
+                .frame(height: 282)
 
             Spacer()
         }

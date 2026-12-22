@@ -5,11 +5,15 @@ A custom iOS keyboard extension. The `.xcodeproj` is generated from `project.yml
 
 - Change the language/layout: edit `Shared/Layout.swift` and `PrimaryLanguage` in `project.yml`.
 - The keyboard has 4 layers: Base, Shift (toggled by the shift key), and Numbers/Symbols
-  (toggled by the "123"/"ABC" key, with "#+=" swapping between the two numbers pages) —
-  the same structure as Apple's own keyboard.
+  (toggled by the "123"/"ABC" key, with "#+=" swapping between the two numbers pages) — the
+  same Default/Shift/Khmer-Numeric/Arabic-Numeric structure used by Keyman's Khmer Angkor
+  keyboard (see "Layout verification" below).
 - There's no emoji panel in this app, and none is needed: once this keyboard is added in
   Settings, the system's own Emoji keyboard can be enabled alongside it, and the globe key
   cycles between all enabled keyboards, Emoji included.
+- Change the bundle IDs (`com.example...`) in `project.yml` before you sign for a real device.
+- CI builds for the iOS Simulator on every push (no Apple account needed).
+- Installing on a real iPhone needs an Apple Developer account and code signing.
 
 ## Themes
 
@@ -27,9 +31,6 @@ created, so a change applies the next time you switch to this keyboard, not whil
 open — the same as how real keyboard apps' theme settings behave.
 
 Add a theme: add a `Theme` value and list it in `Theme.all`.
-- Change the bundle IDs (`com.example...`) in `project.yml` before you sign for a real device.
-- CI builds for the iOS Simulator on every push (no Apple account needed).
-- Installing on a real iPhone needs an Apple Developer account and code signing.
 
 ## Seeing it without a Mac
 
@@ -55,3 +56,33 @@ expected to render as a dotted circle — that's the renderer correctly showing 
 cluster, not a keyboard bug. `MyKeyboardUITests/ScreenshotTests.swift` types a real word for
 exactly this reason, so its screenshot is a meaningful check of the font's shaping rather than an
 artifact of an arbitrary tap sequence.
+
+## Layout verification
+
+The original layout was a rough, alphabetical-ish starting point — not based on usage frequency
+or checked against the actual Khmer character inventory. Two passes fixed that, both documented
+in full at the top of `Shared/Layout.swift`:
+
+1. **Frequency + ease-of-reach reorder.** Counted real key frequency across ~600 random Khmer
+   Wikipedia articles, scored every position for two-thumb phone typing (inner rows/columns
+   easier than edges), and assigned the most-frequent keys to Base and to the easiest spots,
+   balancing left/right thumb load on ties.
+2. **Character-set completeness, checked against a second keyboard.** Cross-referencing the
+   Khmer Unicode block plus corpus frequency found the keyboard was missing two real consonants
+   (ឋ, ឍ) and 9 commonly-used vowel signs/diacritics entirely, and had a duplicate ("ម" on both
+   Base and Shift). [Keyman's Khmer Angkor](https://help.keyman.com/keyboard/khmer_angkor) — a
+   well-documented, actively-maintained Khmer input method from SIL, a linguistics-software
+   organization — was used to decide *where* the fixes should go, rather than guessing: its touch
+   layout uses the same Default/Shift/Khmer-Numeric/Arabic-Numeric structure as this keyboard,
+   puts additional diacritics on Shift, groups independent vowels on the Numeric page, and
+   explicitly classifies some characters as "discouraged/obsolete" or "used in minority
+   languages" rather than mainstream Khmer (which is where "ឞ" went — removed, not relocated).
+
+This is corpus- and reference-keyboard-informed, not a linguist's review. If a native Khmer
+speaker tries it and something types awkwardly, that's a real signal this didn't fully capture —
+worth an issue or a direct edit to `Shared/Layout.swift`.
+
+Also worth knowing: **iOS ships its own Khmer keyboard** (Settings → General → Keyboard →
+Keyboards → Add New Keyboard → Khmer), modeled on the same NiDA standard Keyman's layout is
+based on. This project exists to be customized (layout, theming, whatever's next) — if all you
+want is a correct, ready-made Khmer input method, that one's already on the device for free.

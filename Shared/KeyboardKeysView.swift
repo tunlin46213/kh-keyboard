@@ -56,7 +56,11 @@ final class KeyboardKeysView: UIView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            heightAnchor.constraint(equalToConstant: 226),
+            // 5 arranged subviews now (4 letter/number rows + the control
+            // row) instead of 4, since Base/Shift/Numbers gained an extra
+            // row for the Khmer character-set completeness fixes — sized to
+            // keep each row about as tall as before rather than shrinking.
+            heightAnchor.constraint(equalToConstant: 282),
         ])
         rebuild()
     }
