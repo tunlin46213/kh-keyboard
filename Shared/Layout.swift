@@ -12,13 +12,16 @@
 //      Wikipedia articles (~90K characters — a modest sample; treat this as
 //      a reasonable starting order, not a precise ranking).
 //   2. Gave every key position (row, column) an "ease" score for two-thumb
-//      phone typing: inner rows easier than the extra top row added for
-//      overflow, and within a row, ease falls off from center to edge
-//      (thumb reach, not a measured heatmap for this exact device).
+//      phone typing: the middle row easiest, the top row hardest; within a
+//      row, ease falls off from center to edge (thumb reach, not a measured
+//      heatmap for this exact device). Rows are 12/12/8 — wider than a
+//      plain QWERTY-style 10 — to fit the larger, now-complete character
+//      set in 3 rows rather than add an odd short 4th row.
 //   3. Assigned the 32 most frequent keys to Base (one tap, not two) and
 //      the rest to Shift, each sorted onto that layer's positions by ease,
 //      alternating left/right on ties so frequency mass stays balanced
-//      between the two thumbs.
+//      between the two thumbs (ties alternate by column parity, so even
+//      column counts per row keep that balance clean).
 //
 // The character set itself was verified against the Khmer Unicode block
 // (33 standard consonants + dependent vowels/signs) and cross-checked
@@ -50,16 +53,14 @@ struct Layer {
 enum Layout {
     static let layers: [Layer] = [
         Layer(name: "Base", rows: [
-            ["ណ", "ច", "ទ", "ាំ"],
-            ["ោ", "ូ", "ី", "យ", "ប", "ក", "ល", "ុ", "គ", "ួ"],
-            ["េ", "វ", "ិ", "ង", "្", "ា", "ស", "់", "ដ", "ើ"],
-            ["ែ", "ជ", "ម", "រ", "ន", "ត", "ព", "អ"],
+            ["ណ", "ើ", "ដ", "ី", "ម", "ង", "ស", "ត", "ទ", "វ", "េ", "ាំ"],
+            ["ែ", "ូ", "ច", "យ", "ប", "ា", "្", "ក", "ល", "ុ", "គ", "អ"],
+            ["ោ", "ជ", "ិ", "រ", "ន", "់", "ព", "ួ"],
         ]),
         Layer(name: "Shift", rows: [
-            ["ឬ", "ោះ", "ៃ", "ឍ"],
-            ["ឿ", "៍", "ឡ", "៉", "ញ", "ះ", "ផ", "៊", "ឌ", "៌"],
-            ["ឈ", "ឋ", "ឹ", "ថ", "ៅ", "ហ", "ធ", "ឆ", "៏", "ុំ"],
-            ["ៈ", "ឺ", "ភ", "ខ", "ំ", "ៀ", "័", "ឃ"],
+            ["ឬ", "ុំ", "៏", "ឡ", "ភ", "ថ", "ធ", "ៀ", "ៃ", "ឋ", "ឈ", "ឍ"],
+            ["ៈ", "៍", "ោះ", "៉", "ញ", "ហ", "ៅ", "ះ", "ផ", "៊", "ឌ", "ឃ"],
+            ["ឿ", "ឺ", "ឹ", "ខ", "ំ", "ឆ", "័", "៌"],
         ]),
         // Reached via the "123" key, like the numbers/symbols pages on
         // Apple's own keyboard. Khmer digits + common punctuation first,
