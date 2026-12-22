@@ -10,11 +10,13 @@ final class KeyboardKeysView: UIView {
     var onReturn: (() -> Void)?
     var onGlobeTouch: ((UIControl, UIEvent) -> Void)?
 
-    // Layout.layers is [Base, Shift, Numbers, Symbols]. layerIndex >= 2 means
-    // we're in "numbers mode"; lastLetterLayer remembers which of Base/Shift
-    // to return to when the "123"/"ABC" key switches back out of it.
+    // Layout.layers is [Base, Shift, Numbers, Symbols, ABC, ABC-Shift].
+    // lastLetterLayer remembers which letters layer (in whichever language)
+    // to return to when the "123"/"ABC" key switches back out of numbers.
     private var layerIndex = 0
     private var lastLetterLayer = 0
+    private var isNumbersMode: Bool { layerIndex == 2 || layerIndex == 3 }
+    private var isABCMode: Bool { layerIndex == 4 || layerIndex == 5 }
     private let stack = UIStackView()
     private var deleteTimer: Timer?
 
@@ -178,13 +180,14 @@ final class KeyboardKeysView: UIView {
         let b = makeButton(s)
         b.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            // Base/Shift keys are always Khmer letter content, so they
-            // extend the word in progress; Numbers/Symbols keys (digits,
-            // punctuation) start a new one, same as a space would.
-            if self.layerIndex < 2 {
-                self.currentWord += s
-            } else {
+            // Any letters key (Khmer or ABC) extends the word in progress;
+            // Numbers/Symbols keys (digits, punctuation) start a new one,
+            // same as a space would. (Suggestions only ever match Khmer
+            // words, so typing ABC just means nothing matches — harmless.)
+            if self.isNumbersMode {
                 self.currentWord = ""
+            } else {
+                self.currentWord += s
             }
             self.onInsert?(s)
         }, for: .touchUpInside)
@@ -225,10 +228,14 @@ final class KeyboardKeysView: UIView {
     }
 
     private func bottomRow() -> UIView {
-        let isNumbers = layerIndex >= 2
+        let isNumbers = isNumbersMode
 
         // "123" ↔ "ABC": switches between letters and numbers mode,
-        // remembering which letters page (Base/Shift) to come back to.
+        // remembering which letters page (Khmer or ABC, Base or Shift) to
+        // come back to. The "ABC" label here is Apple's own generic
+        // "back to letters" convention — not specifically about the ABC
+        // *language* layer below, which is a separate thing reached via
+        // the globe key.
         let mode = makeButton(isNumbers ? "ABC" : "123", dark: true)
         mode.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
         mode.accessibilityIdentifier = "key-mode"
@@ -243,9 +250,10 @@ final class KeyboardKeysView: UIView {
             self.rebuild()
         }, for: .touchUpInside)
 
-        // In letters mode this is Shift (toggles Base/Shift); in numbers
-        // mode it becomes "#+=" / "123" (toggles Numbers/Symbols) — same
-        // position and role as the equivalent key on Apple's own keyboard.
+        // In letters mode (Khmer or ABC) this is Shift, toggling that
+        // language's own Base/Shift pair; in numbers mode it becomes
+        // "#+=" / "123" (toggles Numbers/Symbols) — same position and role
+        // as the equivalent key on Apple's own keyboard.
         let toggle: UIButton
         if isNumbers {
             toggle = makeButton(layerIndex == 2 ? "#+=" : "123", dark: true)
@@ -253,7 +261,7 @@ final class KeyboardKeysView: UIView {
             toggle.accessibilityLabel = layerIndex == 2 ? "More symbols" : "Numbers"
         } else {
             toggle = makeIconButton(
-                systemName: layerIndex == 0 ? "shift" : "shift.fill",
+                systemName: (layerIndex == 0 || layerIndex == 4) ? "shift" : "shift.fill",
                 label: "Shift",
                 identifier: "key-shift"
             )
@@ -261,8 +269,11 @@ final class KeyboardKeysView: UIView {
         toggle.accessibilityIdentifier = "key-shift"
         toggle.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            if self.layerIndex >= 2 {
+            if self.isNumbersMode {
                 self.layerIndex = self.layerIndex == 2 ? 3 : 2
+            } else if self.isABCMode {
+                self.layerIndex = self.layerIndex == 4 ? 5 : 4
+                self.lastLetterLayer = self.layerIndex
             } else {
                 self.layerIndex = self.layerIndex == 0 ? 1 : 0
                 self.lastLetterLayer = self.layerIndex
@@ -271,7 +282,16 @@ final class KeyboardKeysView: UIView {
         }, for: .touchUpInside)
 
         let globe = makeIconButton(systemName: "globe", label: "Next Keyboard", identifier: "key-globe")
+        // .allTouchEvents still feeds the real touch event to
+        // handleInputModeList (via onGlobeTouch) so switching to another
+        // *installed* keyboard, or long-pressing for the system's keyboard
+        // picker, keeps working exactly as Apple intends — that API needs
+        // the live UIEvent, which only a UIControl target-action can give
+        // it, not a plain gesture recognizer. .touchUpInside additionally
+        // toggles this keyboard's own Khmer/ABC language, so a single tap
+        // does something useful even with only this one keyboard installed.
         globe.addTarget(self, action: #selector(globeTouched(_:event:)), for: .allTouchEvents)
+        globe.addAction(UIAction { [weak self] _ in self?.globeTapped() }, for: .touchUpInside)
 
         let space = makeButton("space")
         space.accessibilityIdentifier = "key-space"
@@ -302,6 +322,17 @@ final class KeyboardKeysView: UIView {
 
     @objc private func globeTouched(_ sender: UIControl, event: UIEvent) {
         onGlobeTouch?(sender, event)
+    }
+
+    /// Switches this keyboard's own language between Khmer and ABC
+    /// (English), always landing on that language's Base (unshifted) layer.
+    /// Independent of the "123" numbers toggle: tapping 123 from ABC comes
+    /// back to ABC, same as it returns to Khmer from Khmer.
+    private func globeTapped() {
+        layerIndex = isABCMode ? 0 : 4
+        lastLetterLayer = layerIndex
+        currentWord = ""
+        rebuild()
     }
 
     // MARK: delete with key repeat

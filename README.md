@@ -4,13 +4,16 @@ A custom iOS keyboard extension. The `.xcodeproj` is generated from `project.yml
 [XcodeGen](https://github.com/yonaskolb/XcodeGen), so no Mac is needed to edit the project.
 
 - Change the language/layout: edit `Shared/Layout.swift` and `PrimaryLanguage` in `project.yml`.
-- The keyboard has 4 layers: Base, Shift (toggled by the shift key), and Numbers/Symbols
-  (toggled by the "123"/"ABC" key, with "#+=" swapping between the two numbers pages) — the
-  same Default/Shift/Khmer-Numeric/Arabic-Numeric structure used by Keyman's Khmer Angkor
-  keyboard (see "Layout verification" below).
-- There's no emoji panel in this app, and none is needed: once this keyboard is added in
-  Settings, the system's own Emoji keyboard can be enabled alongside it, and the globe key
-  cycles between all enabled keyboards, Emoji included.
+- Khmer has 4 layers — Base, Shift (toggled by the shift key), and Numbers/Symbols (toggled by
+  the "123"/"ABC" key, with "#+=" swapping between the two numbers pages) — the same
+  Default/Shift/Khmer-Numeric/Arabic-Numeric structure used by Keyman's Khmer Angkor keyboard
+  (see "Layout verification" below). A basic ABC (English) Base/Shift pair exists too, for
+  mixed-language typing: the globe key switches language (Khmer ↔ ABC), independent of "123".
+- The globe key keeps its normal iOS job too — switching to another *installed* keyboard, or a
+  long press for the system's keyboard picker — since it still feeds the real touch event to
+  `handleInputModeList`. There's no emoji panel in this app, and none is needed: enable the
+  system's own Emoji keyboard alongside this one in Settings, and the globe key's long-press
+  picker (or repeated taps, with other keyboards installed) reaches it like any other keyboard.
 - Change the bundle IDs (`com.example...`) in `project.yml` before you sign for a real device.
 - CI builds for the iOS Simulator on every push (no Apple account needed).
 - Installing on a real iPhone needs an Apple Developer account and code signing.
