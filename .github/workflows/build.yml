@@ -9,10 +9,13 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
       - name: Generate Xcode project
         run: xcodegen generate
+
       - name: Build for iOS Simulator (no signing)
         run: |
           set -o pipefail
@@ -22,8 +25,51 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Find an available iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available iPhone -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime, devices in data.items():
+              for d in devices:
+                  print(d["udid"])
+                  sys.exit(0)
+          ')
+          echo "Using simulator: $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run UI test and capture a screenshot of the keyboard
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project MyKeyboard.xcodeproj \
+            -scheme MyKeyboard \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tee test.log
+
+      - name: Export screenshot from test results
+        if: always()
+        run: |
+          mkdir -p screenshots
+          xcrun xcresulttool export attachments \
+            --path TestResults.xcresult \
+            --output-path ./screenshots || true
+          ls -la screenshots || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keyboard-preview-screenshot
+          path: screenshots
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
-          path: build.log
+          name: build-logs
+          path: |
+            build.log
+            test.log

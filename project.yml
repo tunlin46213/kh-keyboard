@@ -12,7 +12,7 @@ targets:
   MyKeyboard:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     info:
       path: App/Info.plist
       properties:
@@ -26,7 +26,7 @@ targets:
   KeyboardExtension:
     type: app-extension
     platform: iOS
-    sources: [KeyboardExtension]
+    sources: [KeyboardExtension, Shared]
     info:
       path: KeyboardExtension/Info.plist
       properties:
@@ -41,3 +41,22 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.mykeyboard.keyboard
+  MyKeyboardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MyKeyboardUITests]
+    settings:
+      base:
+        TEST_TARGET_NAME: MyKeyboard
+schemes:
+  MyKeyboard:
+    build:
+      targets:
+        MyKeyboard: all
+        KeyboardExtension: all
+        MyKeyboardUITests: all
+    test:
+      targets:
+        - MyKeyboardUITests
+    run:
+      config: Debug
