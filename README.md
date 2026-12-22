@@ -86,3 +86,25 @@ Also worth knowing: **iOS ships its own Khmer keyboard** (Settings → General �
 Keyboards → Add New Keyboard → Khmer), modeled on the same NiDA standard Keyman's layout is
 based on. This project exists to be customized (layout, theming, whatever's next) — if all you
 want is a correct, ready-made Khmer input method, that one's already on the device for free.
+
+## Word completion
+
+`Shared/WordList.swift` holds a small, frequency-ordered Khmer word list; `KeyboardKeysView`
+tracks the word currently being typed (resets on space, return, or any Numbers/Symbols key) and
+shows up to 3 matching completions in a bar above the keys. Tapping one deletes the partial word
+and inserts the full word plus a trailing space.
+
+The list itself (144 words) comes from the same Wikipedia corpus as the layout reorder, split on
+`U+200B` (ZERO WIDTH SPACE) — the character Khmer text actually uses to mark word boundaries,
+since the script doesn't put spaces between every word — rather than guessed or typed by hand.
+Kept only words appearing in at least 2 different articles, which filters out most names that
+just repeat heavily within a single biography page. This is real data from a small sample, not a
+proper dictionary: expect gaps, and the occasional entry that's actually two words that happened
+to run together with no boundary marker between them in the source text (Khmer's word-boundary
+marking is inconsistent even in real writing). Swap in a proper word-frequency list for real use.
+
+Word tracking lives entirely in `KeyboardKeysView` itself, by watching inserts/deletes rather
+than reading the text field back (which would need `textDocumentProxy`, which this view
+deliberately has no knowledge of — see its header comment). That means it can drift from what's
+actually in the text field if the user taps elsewhere to move the cursor — an accepted tradeoff
+for a from-scratch suggestion feature, not something this project tries to fully solve.

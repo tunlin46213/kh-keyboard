@@ -93,8 +93,12 @@ struct ContentView: View {
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemBackground)))
 
+            // Must match KeyboardKeysView's own internal height constraint
+            // (282 for the key rows + 38 for the suggestion bar + 4
+            // spacing) — SwiftUI's frame and the view's own Auto Layout
+            // constraint would otherwise fight each other.
             KeyboardPreview(typed: $typed, themeID: themeID)
-                .frame(height: 282)
+                .frame(height: 324)
 
             Spacer()
         }

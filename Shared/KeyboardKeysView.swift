@@ -18,10 +18,28 @@ final class KeyboardKeysView: UIView {
     private let stack = UIStackView()
     private var deleteTimer: Timer?
 
+    // MARK: word completion
+    //
+    // Tracked locally rather than read back from the text field (which
+    // would need textDocumentProxy, something this view deliberately
+    // doesn't know about — see the type comment above). That means it can
+    // drift from reality if the user moves the cursor by tapping elsewhere
+    // in the text or using arrow keys; a simple, self-contained tradeoff
+    // for a from-scratch suggestion feature, same as most lightweight
+    // keyboard implementations make.
+    private var currentWord: String = "" {
+        didSet { updateSuggestions() }
+    }
+    private let suggestionBar = UIStackView()
+    private var suggestionButtons: [UIButton] = []
+    private var dividers: [UIView] = []
+
     private var theme: Theme = Theme.current {
         didSet {
             guard theme != oldValue else { return }
             backgroundColor = theme.keyboardBackground
+            suggestionButtons.forEach { $0.setTitleColor(theme.keyText, for: .normal) }
+            dividers.forEach { $0.backgroundColor = theme.specialKeyBackground }
             rebuild()
         }
     }
@@ -46,24 +64,65 @@ final class KeyboardKeysView: UIView {
 
     private func setUp() {
         backgroundColor = theme.keyboardBackground
+
+        suggestionBar.axis = .horizontal
+        suggestionBar.distribution = .fillEqually
+        suggestionBar.translatesAutoresizingMaskIntoConstraints = false
+        for i in 0..<3 {
+            let b = UIButton(type: .system)
+            b.titleLabel?.font = .systemFont(ofSize: 15)
+            b.titleLabel?.lineBreakMode = .byTruncatingTail
+            b.setTitleColor(theme.keyText, for: .normal)
+            b.accessibilityIdentifier = "suggestion-\(i)"
+            b.addAction(UIAction { [weak self] _ in self?.tapSuggestion(at: i) }, for: .touchUpInside)
+            suggestionButtons.append(b)
+            suggestionBar.addArrangedSubview(b)
+        }
+        addSubview(suggestionBar)
+
+        // Two hairline dividers between the 3 suggestion slots. Plain
+        // frame-based views (not Auto Layout), positioned in layoutSubviews
+        // below — simpler than fighting the stack view for a fixed-width
+        // sliver between its fillEqually-sized slots.
+        dividers = (0..<2).map { _ in
+            let d = UIView()
+            d.backgroundColor = theme.specialKeyBackground
+            addSubview(d)
+            return d
+        }
+
         stack.axis = .vertical
         stack.distribution = .fillEqually
         stack.spacing = 8
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
+            suggestionBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            suggestionBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            suggestionBar.topAnchor.constraint(equalTo: topAnchor),
+            suggestionBar.heightAnchor.constraint(equalToConstant: 38),
+
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            stack.topAnchor.constraint(equalTo: suggestionBar.bottomAnchor, constant: 4),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
             // Sized for Numbers, the tallest layer (4 rows + the control
             // row = 5 arranged subviews, up from the original 4) added for
             // the independent-vowels completeness fix — a bit more generous
             // than Base/Shift (3 rows + control) strictly need, but that
-            // just means slightly taller letter keys, not a downside.
-            heightAnchor.constraint(equalToConstant: 282),
+            // just means slightly taller letter keys, not a downside. Plus
+            // the 38pt + 4pt suggestion bar above it.
+            heightAnchor.constraint(equalToConstant: 282 + 38 + 4),
         ])
         rebuild()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for (i, divider) in dividers.enumerated() {
+            let x = bounds.width * CGFloat(i + 1) / 3
+            divider.frame = CGRect(x: x - 0.25, y: 6, width: 0.5, height: 38 - 12)
+        }
     }
 
     private func rebuild() {
@@ -118,9 +177,43 @@ final class KeyboardKeysView: UIView {
     private func charKey(_ s: String) -> UIButton {
         let b = makeButton(s)
         b.addAction(UIAction { [weak self] _ in
-            self?.onInsert?(s)
+            guard let self else { return }
+            // Base/Shift keys are always Khmer letter content, so they
+            // extend the word in progress; Numbers/Symbols keys (digits,
+            // punctuation) start a new one, same as a space would.
+            if self.layerIndex < 2 {
+                self.currentWord += s
+            } else {
+                self.currentWord = ""
+            }
+            self.onInsert?(s)
         }, for: .touchUpInside)
         return b
+    }
+
+    // MARK: word completion
+
+    private func updateSuggestions() {
+        let matches: [String]
+        if currentWord.isEmpty {
+            matches = []
+        } else {
+            matches = WordList.words.filter { $0.hasPrefix(currentWord) }
+        }
+        for (i, button) in suggestionButtons.enumerated() {
+            let word = i < matches.count ? matches[i] : nil
+            button.setTitle(word, for: .normal)
+            button.isEnabled = word != nil
+        }
+    }
+
+    private func tapSuggestion(at index: Int) {
+        guard let word = suggestionButtons[index].title(for: .normal), !word.isEmpty else { return }
+        for _ in currentWord {
+            onDelete?()
+        }
+        onInsert?(word + " ")
+        currentWord = ""
     }
 
     private func makeRow(_ keys: [UIView]) -> UIStackView {
@@ -184,6 +277,7 @@ final class KeyboardKeysView: UIView {
         space.accessibilityIdentifier = "key-space"
         space.addAction(UIAction { [weak self] _ in
             self?.onInsert?(" ")
+            self?.currentWord = ""
         }, for: .touchUpInside)
 
         let del = makeIconButton(systemName: "delete.left", label: "Delete", identifier: "key-delete")
@@ -194,6 +288,7 @@ final class KeyboardKeysView: UIView {
         let ret = makeIconButton(systemName: "arrow.turn.down.left", label: "Return", identifier: "key-return")
         ret.addAction(UIAction { [weak self] _ in
             self?.onReturn?()
+            self?.currentWord = ""
         }, for: .touchUpInside)
 
         let row = makeRow([mode, toggle, globe, space, del, ret])
@@ -211,12 +306,19 @@ final class KeyboardKeysView: UIView {
 
     // MARK: delete with key repeat
 
-    @objc private func deleteDown() {
+    private func performDelete() {
         onDelete?()
+        if !currentWord.isEmpty {
+            currentWord.removeLast()
+        }
+    }
+
+    @objc private func deleteDown() {
+        performDelete()
         deleteTimer?.invalidate()
         deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
             self?.deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
-                self?.onDelete?()
+                self?.performDelete()
             }
         }
     }
