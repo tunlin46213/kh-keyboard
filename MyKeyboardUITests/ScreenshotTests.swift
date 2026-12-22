@@ -36,12 +36,13 @@ final class ScreenshotTests: XCTestCase {
         tapKey("្")
         tapKey("ម")
 
-        // Switch to the shift layer for ែ (pre-base vowel)
-        tapKey("⇧")
+        // Shift is an icon key now (no text label), found by its stable
+        // identifier rather than its visible glyph — tapping it toggles the
+        // layer regardless of which of its two icons is currently showing.
+        tapKey("key-shift") // → shift layer, for ែ (pre-base vowel)
         tapKey("ែ")
+        tapKey("key-shift") // → back to base layer, for the final consonant
 
-        // Back to the base layer for the final consonant រ
-        tapKey("⇩")
         tapKey("រ")
 
         let screenshot = app.screenshot()

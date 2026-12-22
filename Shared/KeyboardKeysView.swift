@@ -50,11 +50,36 @@ final class KeyboardKeysView: UIView {
 
     // MARK: key factories
 
+    /// A letter/character key: shows its own glyph as text. Khmer text always
+    /// renders fine through the system font, so plain text is the right
+    /// choice here.
     private func makeButton(_ title: String, dark: Bool = false) -> UIButton {
-        let b = UIButton(type: .system)
+        let b = baseButton(dark: dark)
         b.setTitle(title, for: .normal)
         b.titleLabel?.font = .systemFont(ofSize: 22)
         b.setTitleColor(.label, for: .normal)
+        return b
+    }
+
+    /// A special/control key (shift, globe, delete, return): uses an SF
+    /// Symbol instead of a plain-text glyph like "⌫" or "⏎". Those Unicode
+    /// symbols aren't guaranteed to have a glyph in every font/platform, so a
+    /// vector system icon — the same approach Apple's own keyboard uses — is
+    /// what actually renders reliably. `identifier` is a stable UI-test hook
+    /// that doesn't change when the visible icon does (e.g. shift toggling
+    /// between its two states); `label` is what VoiceOver reads aloud.
+    private func makeIconButton(systemName: String, label: String, identifier: String, dark: Bool = true) -> UIButton {
+        let b = baseButton(dark: dark)
+        let config = UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+        b.setImage(UIImage(systemName: systemName, withConfiguration: config), for: .normal)
+        b.tintColor = .label
+        b.accessibilityLabel = label
+        b.accessibilityIdentifier = identifier
+        return b
+    }
+
+    private func baseButton(dark: Bool) -> UIButton {
+        let b = UIButton(type: .system)
         b.backgroundColor = dark ? .systemGray3 : .systemBackground
         b.layer.cornerRadius = 5
         b.layer.shadowColor = UIColor.black.cgColor
@@ -81,27 +106,32 @@ final class KeyboardKeysView: UIView {
     }
 
     private func bottomRow() -> UIView {
-        let shift = makeButton(layerIndex == 0 ? "⇧" : "⇩", dark: true)
+        let shift = makeIconButton(
+            systemName: layerIndex == 0 ? "shift" : "shift.fill",
+            label: "Shift",
+            identifier: "key-shift"
+        )
         shift.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             self.layerIndex = (self.layerIndex + 1) % Layout.layers.count
             self.rebuild()
         }, for: .touchUpInside)
 
-        let globe = makeButton("🌐", dark: true)
+        let globe = makeIconButton(systemName: "globe", label: "Next Keyboard", identifier: "key-globe")
         globe.addTarget(self, action: #selector(globeTouched(_:event:)), for: .allTouchEvents)
 
         let space = makeButton("space")
+        space.accessibilityIdentifier = "key-space"
         space.addAction(UIAction { [weak self] _ in
             self?.onInsert?(" ")
         }, for: .touchUpInside)
 
-        let del = makeButton("⌫", dark: true)
+        let del = makeIconButton(systemName: "delete.left", label: "Delete", identifier: "key-delete")
         del.addTarget(self, action: #selector(deleteDown), for: .touchDown)
         del.addTarget(self, action: #selector(deleteUp),
                       for: [.touchUpInside, .touchUpOutside, .touchCancel])
 
-        let ret = makeButton("⏎", dark: true)
+        let ret = makeIconButton(systemName: "arrow.turn.down.left", label: "Return", identifier: "key-return")
         ret.addAction(UIAction { [weak self] _ in
             self?.onReturn?()
         }, for: .touchUpInside)
