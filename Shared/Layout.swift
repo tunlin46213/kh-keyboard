@@ -20,5 +20,19 @@ enum Layout {
             ["ាំ", "ៃ", "ឌ", "ធ", "អ", "ះ", "ញ", "គ", "ឡ", "ោះ"],
             ["ឃ", "ជ", "ព", "ឞ", "ណ", "ម", "ុំ", "៕"],
         ]),
+        // Reached via the "123" key, like the numbers/symbols pages on
+        // Apple's own keyboard. Khmer digits + common punctuation first,
+        // since this is a Khmer keyboard; Arabic digits + more symbols are
+        // one more tap away (the "#+=" / "123" key swaps between these two).
+        Layer(name: "Numbers", rows: [
+            ["១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩", "០"],
+            ["-", "/", ":", ";", "(", ")", "៛", "&", "@", "\""],
+            [".", ",", "?", "!", "'", "។", "៕", "៖"],
+        ]),
+        Layer(name: "Symbols", rows: [
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+            ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
+            ["_", "\\", "|", "~", "<", ">", "$", "£"],
+        ]),
     ]
 }

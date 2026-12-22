@@ -10,7 +10,11 @@ final class KeyboardKeysView: UIView {
     var onReturn: (() -> Void)?
     var onGlobeTouch: ((UIControl, UIEvent) -> Void)?
 
+    // Layout.layers is [Base, Shift, Numbers, Symbols]. layerIndex >= 2 means
+    // we're in "numbers mode"; lastLetterLayer remembers which of Base/Shift
+    // to return to when the "123"/"ABC" key switches back out of it.
     private var layerIndex = 0
+    private var lastLetterLayer = 0
     private let stack = UIStackView()
     private var deleteTimer: Timer?
 
@@ -106,14 +110,48 @@ final class KeyboardKeysView: UIView {
     }
 
     private func bottomRow() -> UIView {
-        let shift = makeIconButton(
-            systemName: layerIndex == 0 ? "shift" : "shift.fill",
-            label: "Shift",
-            identifier: "key-shift"
-        )
-        shift.addAction(UIAction { [weak self] _ in
+        let isNumbers = layerIndex >= 2
+
+        // "123" ↔ "ABC": switches between letters and numbers mode,
+        // remembering which letters page (Base/Shift) to come back to.
+        let mode = makeButton(isNumbers ? "ABC" : "123", dark: true)
+        mode.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        mode.accessibilityIdentifier = "key-mode"
+        mode.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            self.layerIndex = (self.layerIndex + 1) % Layout.layers.count
+            if isNumbers {
+                self.layerIndex = self.lastLetterLayer
+            } else {
+                self.lastLetterLayer = self.layerIndex
+                self.layerIndex = 2
+            }
+            self.rebuild()
+        }, for: .touchUpInside)
+
+        // In letters mode this is Shift (toggles Base/Shift); in numbers
+        // mode it becomes "#+=" / "123" (toggles Numbers/Symbols) — same
+        // position and role as the equivalent key on Apple's own keyboard.
+        let toggle: UIButton
+        if isNumbers {
+            toggle = makeButton(layerIndex == 2 ? "#+=" : "123", dark: true)
+            toggle.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+            toggle.accessibilityLabel = layerIndex == 2 ? "More symbols" : "Numbers"
+        } else {
+            toggle = makeIconButton(
+                systemName: layerIndex == 0 ? "shift" : "shift.fill",
+                label: "Shift",
+                identifier: "key-shift"
+            )
+        }
+        toggle.accessibilityIdentifier = "key-shift"
+        toggle.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if self.layerIndex >= 2 {
+                self.layerIndex = self.layerIndex == 2 ? 3 : 2
+            } else {
+                self.layerIndex = self.layerIndex == 0 ? 1 : 0
+                self.lastLetterLayer = self.layerIndex
+            }
             self.rebuild()
         }, for: .touchUpInside)
 
@@ -136,11 +174,11 @@ final class KeyboardKeysView: UIView {
             self?.onReturn?()
         }, for: .touchUpInside)
 
-        let row = makeRow([shift, globe, space, del, ret])
-        space.widthAnchor.constraint(equalTo: shift.widthAnchor, multiplier: 3).isActive = true
+        let row = makeRow([mode, toggle, globe, space, del, ret])
+        space.widthAnchor.constraint(equalTo: mode.widthAnchor, multiplier: 3).isActive = true
         row.distribution = .fill
-        for v in [globe, del, ret] {
-            v.widthAnchor.constraint(equalTo: shift.widthAnchor).isActive = true
+        for v in [toggle, globe, del, ret] {
+            v.widthAnchor.constraint(equalTo: mode.widthAnchor).isActive = true
         }
         return row
     }

@@ -4,6 +4,12 @@ A custom iOS keyboard extension. The `.xcodeproj` is generated from `project.yml
 [XcodeGen](https://github.com/yonaskolb/XcodeGen), so no Mac is needed to edit the project.
 
 - Change the language/layout: edit `Shared/Layout.swift` and `PrimaryLanguage` in `project.yml`.
+- The keyboard has 4 layers: Base, Shift (toggled by the shift key), and Numbers/Symbols
+  (toggled by the "123"/"ABC" key, with "#+=" swapping between the two numbers pages) —
+  the same structure as Apple's own keyboard.
+- There's no emoji panel in this app, and none is needed: once this keyboard is added in
+  Settings, the system's own Emoji keyboard can be enabled alongside it, and the globe key
+  cycles between all enabled keyboards, Emoji included.
 - Change the bundle IDs (`com.example...`) in `project.yml` before you sign for a real device.
 - CI builds for the iOS Simulator on every push (no Apple account needed).
 - Installing on a real iPhone needs an Apple Developer account and code signing.
